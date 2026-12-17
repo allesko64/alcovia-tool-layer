@@ -4,6 +4,7 @@ import { startMs } from "../data/sessionTime";
 import { toSessionView } from "../views";
 import { defineTool } from "./define";
 import { describeTool } from "./describe";
+import { listSessionsResponse } from "./responseSchemas";
 import { listSessionsArgs } from "./schemas";
 
 export const listSessions = defineTool({
@@ -30,6 +31,7 @@ export const listSessions = defineTool({
     },
   }),
   schema: listSessionsArgs,
+  response: listSessionsResponse,
   handler: ({ store, caller }, args) => {
     const student = resolveStudent(store, caller, args.student_id);
     const nowMs = now().getTime();

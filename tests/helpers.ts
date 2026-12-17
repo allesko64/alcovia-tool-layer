@@ -1,5 +1,7 @@
 import type { Express } from "express";
 import request from "supertest";
+import type { Store } from "../src/data/store";
+import { dispatch } from "../src/dispatch";
 import { ERROR_CODES } from "../src/errors";
 
 export interface ToolResponse {
@@ -22,6 +24,23 @@ export async function callTool(
     .post(`/tools/${tool}`)
     .send({ caller_id: caller.caller_id, role: caller.role, args });
   return { status: res.status, body: res.body };
+}
+
+/**
+ * Same as `callTool`, but calls the service's own dispatch function directly, with no network connection.
+ * Used by the very large loops (thousands of calls): over HTTP each call opens a socket, and on Windows
+ * that can use up all free ports for several minutes. The HTTP layer itself is tested everywhere else.
+ */
+export function callDirect(
+  store: Store,
+  tool: string,
+  caller: { caller_id: unknown; role: unknown },
+  args: unknown = {},
+): ToolResponse {
+  // JSON round trip, so the input is exactly what the HTTP layer would have parsed.
+  const body: unknown = JSON.parse(JSON.stringify({ caller_id: caller.caller_id, role: caller.role, args }));
+  const result = dispatch(store, tool, body);
+  return { status: result.status, body: JSON.parse(JSON.stringify(result.body)) as ToolResponse["body"] };
 }
 
 export const asParent = (caller_id: string) => ({ caller_id, role: "parent" });

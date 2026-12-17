@@ -12,6 +12,9 @@ import { failure } from "./envelope";
 import { HTTP_STATUS, type ErrorCode } from "./errors";
 import { buildToolCatalog } from "./toolCatalog";
 
+/** D14: the whole request body may be at most 10 KB. Bigger bodies are refused before they are read. */
+export const MAX_BODY = "10kb";
+
 export interface AppContext {
   app: Express;
   store: Store;
@@ -26,7 +29,7 @@ export function createAppContext(): AppContext {
   const store = new Store(dataDir());
   const app = express();
   app.disable("x-powered-by");
-  app.use(express.json());
+  app.use(express.json({ limit: MAX_BODY }));
 
   // Built once: the list never changes while the service runs.
   const catalog = { tools: buildToolCatalog() };
@@ -53,7 +56,14 @@ export function createAppContext(): AppContext {
   // Last line of defence. Must keep its 4 parameters or Express will not treat it as an error handler.
   app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (isBodyParserError(error)) {
-      sendError(res, "invalid_request", "The request body is not valid JSON.");
+      const tooLarge = (error as { type?: unknown }).type === "entity.too.large";
+      sendError(
+        res,
+        "invalid_request",
+        tooLarge
+          ? `The request body is too large. The most allowed is ${MAX_BODY.toUpperCase()}.`
+          : "The request body is not valid JSON.",
+      );
       return;
     }
     // D13: an unexpected crash. Say nothing about the cause and nothing about any data.

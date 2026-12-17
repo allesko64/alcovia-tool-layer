@@ -2,6 +2,7 @@ import { visibleStudents } from "../access";
 import { toStudentView } from "../views";
 import { defineTool } from "./define";
 import { describeTool } from "./describe";
+import { listStudentsResponse } from "./responseSchemas";
 import { listStudentsArgs } from "./schemas";
 
 /** Lower case with every space removed, so " AARAV " and "aa rav" compare fairly. */
@@ -27,6 +28,7 @@ export const listStudents = defineTool({
     },
   }),
   schema: listStudentsArgs,
+  response: listStudentsResponse,
   handler: ({ store, caller }, args) => {
     // The filter runs on the students this caller may already see, so it can never reveal anyone else.
     const wanted = compact(args.name ?? "");

@@ -3,6 +3,7 @@ import { ToolError } from "../errors";
 import { toRoadmapView } from "../views";
 import { defineTool } from "./define";
 import { describeTool } from "./describe";
+import { getRoadmapResponse } from "./responseSchemas";
 import { getRoadmapArgs } from "./schemas";
 
 export const getRoadmap = defineTool({
@@ -25,6 +26,7 @@ export const getRoadmap = defineTool({
     },
   }),
   schema: getRoadmapArgs,
+  response: getRoadmapResponse,
   handler: ({ store, caller }, args) => {
     // Access is checked first, so "no roadmap yet" is only ever said to someone allowed to know.
     const student = resolveStudent(store, caller, args.student_id);

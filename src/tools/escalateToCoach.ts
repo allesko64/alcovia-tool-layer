@@ -3,6 +3,7 @@ import { appendAction } from "../actionLog";
 import { ToolError } from "../errors";
 import { defineTool } from "./define";
 import { describeTool } from "./describe";
+import { escalateToCoachResponse } from "./responseSchemas";
 import { escalateToCoachArgs } from "./schemas";
 
 export const escalateToCoach = defineTool({
@@ -28,6 +29,7 @@ export const escalateToCoach = defineTool({
     },
   }),
   schema: escalateToCoachArgs,
+  response: escalateToCoachResponse,
   handler: ({ store, caller }, args) => {
     const student = resolveStudent(store, caller, args.student_id);
 

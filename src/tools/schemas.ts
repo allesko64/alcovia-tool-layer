@@ -7,11 +7,31 @@ import { parseDateOnly, parseInstant } from "../time";
  * below are what a model reads for each argument.
  */
 
-/** Ids from the model are tidied here, once: `" st003 "` -> `"ST003"` (3.3). */
-const id = z.string().max(40).trim().toUpperCase().min(1);
+/**
+ * Control characters (the null byte, escape, bell and so on) are never real text, and they can confuse logs and
+ * other programs (11.5). Tab, line feed and carriage return are allowed in free text, because feedback may have line breaks.
+ */
+const CONTROL_ANY = /[\u0000-\u001F\u007F]/;
+const CONTROL_EXCEPT_WHITESPACE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
+const NO_CONTROL = "must not contain control characters";
 
-/** Free text: trimmed, must not be empty after trimming, with a length limit. */
-const text = (max: number) => z.string().trim().min(1).max(max);
+/** Ids from the model are tidied here, once: `" st003 "` -> `"ST003"` (3.3). */
+const id = z
+  .string()
+  .max(40)
+  .trim()
+  .toUpperCase()
+  .min(1)
+  .refine((value) => !CONTROL_ANY.test(value), NO_CONTROL);
+
+/** Free text: trimmed, must not be empty after trimming, with a length limit and no control characters. */
+const text = (max: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .refine((value) => !CONTROL_EXCEPT_WHITESPACE.test(value), NO_CONTROL);
 
 const isoDate = z
   .string()
@@ -44,6 +64,7 @@ export const listStudentsArgs = z.strictObject({
     .string()
     .trim()
     .max(100)
+    .refine((value) => !CONTROL_EXCEPT_WHITESPACE.test(value), NO_CONTROL)
     .optional()
     .describe(
       "Optional. Part of a student's name to filter by, for example 'aarav'. Ignores upper/lower case and spaces. " +

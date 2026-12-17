@@ -3,6 +3,7 @@ import { searchFaqs as findFaqs } from "../faqSearch";
 import { toFaqView } from "../views";
 import { defineTool } from "./define";
 import { describeTool } from "./describe";
+import { searchFaqsResponse } from "./responseSchemas";
 import { searchFaqsArgs } from "./schemas";
 
 export const searchFaqs = defineTool({
@@ -26,6 +27,7 @@ export const searchFaqs = defineTool({
     },
   }),
   schema: searchFaqsArgs,
+  response: searchFaqsResponse,
   handler: ({ store, caller }, args) => {
     // Internal FAQs are for coaches only (D7). The query text can never change this.
     const results = findFaqs(store.data.faqs, args.query, { includeInternal: canSeeInternal(caller) });

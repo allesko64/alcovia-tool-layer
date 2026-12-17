@@ -6,6 +6,7 @@ import { parseInstant, toIst } from "../time";
 import { toSessionView } from "../views";
 import { defineTool } from "./define";
 import { describeTool } from "./describe";
+import { rescheduleSessionResponse } from "./responseSchemas";
 import { rescheduleSessionArgs } from "./schemas";
 
 export const rescheduleSession = defineTool({
@@ -38,6 +39,7 @@ export const rescheduleSession = defineTool({
     },
   }),
   schema: rescheduleSessionArgs,
+  response: rescheduleSessionResponse,
   handler: ({ store, caller }, args) => {
     const newStartMs = parseInstant(args.new_datetime);
     if (newStartMs === null) throw new ToolError("invalid_request", '"new_datetime" is not a valid date-time.');

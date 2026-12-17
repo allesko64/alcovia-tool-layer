@@ -3,6 +3,7 @@ import { ToolError } from "../errors";
 import { toProgressView } from "../views";
 import { defineTool } from "./define";
 import { describeTool } from "./describe";
+import { getProgressResponse } from "./responseSchemas";
 import { getProgressArgs } from "./schemas";
 
 export const getProgress = defineTool({
@@ -25,6 +26,7 @@ export const getProgress = defineTool({
     },
   }),
   schema: getProgressArgs,
+  response: getProgressResponse,
   handler: ({ store, caller }, args) => {
     const student = resolveStudent(store, caller, args.student_id);
     const { from, to } = args; // both already checked as real YYYY-MM-DD dates

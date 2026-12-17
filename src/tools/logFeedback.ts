@@ -2,6 +2,7 @@ import { resolveStudent } from "../access";
 import { appendAction } from "../actionLog";
 import { defineTool } from "./define";
 import { describeTool } from "./describe";
+import { logFeedbackResponse } from "./responseSchemas";
 import { logFeedbackArgs } from "./schemas";
 
 export const logFeedback = defineTool({
@@ -23,6 +24,7 @@ export const logFeedback = defineTool({
     },
   }),
   schema: logFeedbackArgs,
+  response: logFeedbackResponse,
   handler: ({ store, caller }, args) => {
     const student = resolveStudent(store, caller, args.student_id);
     const feedbackId = `FB-${String(store.state.feedbackCreated + 1).padStart(4, "0")}`;
