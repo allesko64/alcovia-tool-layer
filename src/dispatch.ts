@@ -2,7 +2,8 @@ import type { Store } from "./data/store";
 import { failure, success, type FailureBody, type SuccessBody } from "./envelope";
 import { HTTP_STATUS, ToolError } from "./errors";
 import { requestEnvelopeSchema, resolveCaller } from "./identity";
-import { describeIssues, findTool } from "./tools/registry";
+import { describeIssues } from "./tools/define";
+import { findTool } from "./tools/registry";
 
 export interface DispatchResult {
   status: number;
