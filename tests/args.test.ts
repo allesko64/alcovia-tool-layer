@@ -66,8 +66,8 @@ describe("2.2 argument checks", () => {
     expect(res.body.ok).toBe(true);
   });
 
-  it("tidies ids: ' st003 ' is accepted as an id shape", async () => {
-    const res = await callTool(app, "get_roadmap", caller, { student_id: " st003 " });
+  it("tidies ids: ' st003 ' is accepted as an id shape (access is covered in access.test.ts)", async () => {
+    const res = await callTool(app, "get_roadmap", asParent("P003"), { student_id: " st003 " });
     expect(res.body.ok).toBe(true);
   });
 

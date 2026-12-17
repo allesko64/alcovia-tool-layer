@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { resolveStudent } from "../access";
 import type { Store } from "../data/store";
 import { ToolError } from "../errors";
 import type { Caller } from "../identity";
@@ -61,15 +62,21 @@ export function describeIssues(error: z.ZodError): string {
 // Real handlers arrive in Goals 4 and 5. Until then each tool validates and returns nothing.
 const notBuiltYet = (): Record<string, never> => ({});
 
+/** Placeholder for a student tool: does only the access check, which every real handler will start with. */
+const accessOnly = (ctx: ToolContext, args: { student_id?: string | undefined }): Record<string, never> => {
+  resolveStudent(ctx.store, ctx.caller, args.student_id);
+  return {};
+};
+
 export const tools: readonly Tool[] = [
   defineTool({ name: "list_students", schema: listStudentsArgs, handler: notBuiltYet }),
-  defineTool({ name: "get_roadmap", schema: getRoadmapArgs, handler: notBuiltYet }),
-  defineTool({ name: "list_sessions", schema: listSessionsArgs, handler: notBuiltYet }),
-  defineTool({ name: "get_progress", schema: getProgressArgs, handler: notBuiltYet }),
+  defineTool({ name: "get_roadmap", schema: getRoadmapArgs, handler: accessOnly }),
+  defineTool({ name: "list_sessions", schema: listSessionsArgs, handler: accessOnly }),
+  defineTool({ name: "get_progress", schema: getProgressArgs, handler: accessOnly }),
   defineTool({ name: "search_faqs", schema: searchFaqsArgs, handler: notBuiltYet }),
   defineTool({ name: "reschedule_session", schema: rescheduleSessionArgs, handler: notBuiltYet }),
-  defineTool({ name: "escalate_to_coach", schema: escalateToCoachArgs, handler: notBuiltYet }),
-  defineTool({ name: "log_feedback", schema: logFeedbackArgs, handler: notBuiltYet }),
+  defineTool({ name: "escalate_to_coach", schema: escalateToCoachArgs, handler: accessOnly }),
+  defineTool({ name: "log_feedback", schema: logFeedbackArgs, handler: accessOnly }),
 ];
 
 // A Map, not an object: a tool name like "constructor" must not find anything.
