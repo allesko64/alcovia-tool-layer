@@ -1,0 +1,3 @@
+# Keep the dataset byte-for-byte identical on every OS (checksums depend on LF).
+data/*.json text eol=lf
+* text=auto
