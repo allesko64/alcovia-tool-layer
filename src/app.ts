@@ -1,17 +1,23 @@
-import express, { type Express, type Request, type Response } from "express";
+import express, {
+  type Express,
+  type NextFunction,
+  type Request,
+  type Response,
+} from "express";
 import { clearActionLog } from "./actionLog";
 import { dataDir } from "./config";
 import { Store } from "./data/store";
+import { dispatch } from "./dispatch";
+import { failure } from "./envelope";
+import { HTTP_STATUS, type ErrorCode } from "./errors";
 
 export interface AppContext {
   app: Express;
   store: Store;
 }
 
-type ErrorCode = "forbidden" | "not_found" | "invalid_request" | "needs_clarification";
-
-function sendError(res: Response, status: number, code: ErrorCode, message: string): void {
-  res.status(status).json({ ok: false, error: { code, message } });
+function sendError(res: Response, code: ErrorCode, message: string): void {
+  res.status(HTTP_STATUS[code]).json(failure(code, message));
 }
 
 /** Builds the app. Data is loaded once, here. */
@@ -19,10 +25,16 @@ export function createAppContext(): AppContext {
   const store = new Store(dataDir());
   const app = express();
   app.disable("x-powered-by");
+  app.use(express.json());
 
-  // Placeholder until Goal 6 fills in the eight tools.
+  // Placeholder until Goal 6 fills in the eight tool descriptions.
   app.get("/tools", (_req: Request, res: Response) => {
     res.json({ tools: [] });
+  });
+
+  app.post("/tools/:name", (req: Request<{ name: string }>, res: Response) => {
+    const result = dispatch(store, req.params.name, req.body);
+    res.status(result.status).json(result.body);
   });
 
   app.post("/reset", (_req: Request, res: Response) => {
@@ -33,7 +45,20 @@ export function createAppContext(): AppContext {
 
   // Anything else is a JSON error, never an HTML page.
   app.use((_req: Request, res: Response) => {
-    sendError(res, 404, "not_found", "No such endpoint.");
+    sendError(res, "not_found", "No such endpoint.");
+  });
+
+  // Last line of defence. Must keep its 4 parameters or Express will not treat it as an error handler.
+  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (isBodyParserError(error)) {
+      sendError(res, "invalid_request", "The request body is not valid JSON.");
+      return;
+    }
+    // D13: an unexpected crash. Say nothing about the cause and nothing about any data.
+    console.error("Unexpected error while handling a request:", error);
+    res
+      .status(500)
+      .json(failure("invalid_request", "Something went wrong. Nothing was changed. Please try again."));
   });
 
   return { app, store };
@@ -41,4 +66,15 @@ export function createAppContext(): AppContext {
 
 export function createApp(): Express {
   return createAppContext().app;
+}
+
+/** body-parser errors carry a `type` such as "entity.parse.failed". */
+function isBodyParserError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "type" in error &&
+    typeof error.type === "string" &&
+    error.type.startsWith("entity.")
+  );
 }
