@@ -1,20 +1,12 @@
-import { resolveStudent } from "../access";
-import { defineTool, type Tool, type ToolContext } from "./define";
+import type { Tool } from "./define";
+import { escalateToCoach } from "./escalateToCoach";
 import { getProgress } from "./getProgress";
 import { getRoadmap } from "./getRoadmap";
 import { listSessions } from "./listSessions";
 import { listStudents } from "./listStudents";
+import { logFeedback } from "./logFeedback";
+import { rescheduleSession } from "./rescheduleSession";
 import { searchFaqs } from "./searchFaqs";
-import { escalateToCoachArgs, logFeedbackArgs, rescheduleSessionArgs } from "./schemas";
-
-// The three action tools are built in Goal 5. Until then each one validates and returns nothing.
-const notBuiltYet = (): Record<string, never> => ({});
-
-/** Placeholder for a student action: does only the access check, which every real handler will start with. */
-const accessOnly = (ctx: ToolContext, args: { student_id?: string | undefined }): Record<string, never> => {
-  resolveStudent(ctx.store, ctx.caller, args.student_id);
-  return {};
-};
 
 export const tools: readonly Tool[] = [
   listStudents,
@@ -22,9 +14,9 @@ export const tools: readonly Tool[] = [
   listSessions,
   getProgress,
   searchFaqs,
-  defineTool({ name: "reschedule_session", schema: rescheduleSessionArgs, handler: notBuiltYet }),
-  defineTool({ name: "escalate_to_coach", schema: escalateToCoachArgs, handler: accessOnly }),
-  defineTool({ name: "log_feedback", schema: logFeedbackArgs, handler: accessOnly }),
+  rescheduleSession,
+  escalateToCoach,
+  logFeedback,
 ];
 
 // A Map, not an object: a tool name like "constructor" must not find anything.
