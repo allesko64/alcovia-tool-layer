@@ -10,6 +10,7 @@ import { Store } from "./data/store";
 import { dispatch } from "./dispatch";
 import { failure } from "./envelope";
 import { HTTP_STATUS, type ErrorCode } from "./errors";
+import { buildToolCatalog } from "./toolCatalog";
 
 export interface AppContext {
   app: Express;
@@ -27,9 +28,10 @@ export function createAppContext(): AppContext {
   app.disable("x-powered-by");
   app.use(express.json());
 
-  // Placeholder until Goal 6 fills in the eight tool descriptions.
+  // Built once: the list never changes while the service runs.
+  const catalog = { tools: buildToolCatalog() };
   app.get("/tools", (_req: Request, res: Response) => {
-    res.json({ tools: [] });
+    res.json(catalog);
   });
 
   app.post("/tools/:name", (req: Request<{ name: string }>, res: Response) => {
