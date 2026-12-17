@@ -20,6 +20,22 @@ export function loadDataset(dir: string): Dataset {
   });
 }
 
+/** One reschedule this service has carried out. Used for the monthly cap (F017, D9). */
+export interface RescheduleRecord {
+  student_id: string;
+  /** When it happened, from now() (epoch ms). */
+  at_ms: number;
+}
+
+/** Things that change while the service runs, apart from the dataset itself. */
+export interface RuntimeState {
+  tasksCreated: number;
+  feedbackCreated: number;
+  reschedules: RescheduleRecord[];
+}
+
+const freshState = (): RuntimeState => ({ tasksCreated: 0, feedbackCreated: 0, reschedules: [] });
+
 /**
  * Holds the live data (changed by actions) and an untouched cleaned copy used by reset.
  * Created once at startup; files are read only here.
@@ -27,6 +43,8 @@ export function loadDataset(dir: string): Dataset {
 export class Store {
   /** The live data. Tools read it; action tools change it. */
   data: Dataset;
+  /** Counters and the reschedule history. Cleared by reset together with the data. */
+  state: RuntimeState = freshState();
   private readonly pristine: Dataset;
 
   constructor(dir: string) {
@@ -37,5 +55,6 @@ export class Store {
   /** Throws away every change and goes back to the cleaned original data. */
   reset(): void {
     this.data = structuredClone(this.pristine);
+    this.state = freshState();
   }
 }
