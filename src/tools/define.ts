@@ -11,6 +11,8 @@ export interface ToolContext {
 /** A registered tool, with its argument type hidden so all tools fit in one list. */
 export interface Tool {
   name: string;
+  /** What a model reads in `GET /tools` to decide when and how to call this tool. */
+  description: string;
   schema: z.ZodType;
   /** Validates the raw arguments with the tool's schema, then runs the handler. */
   execute(ctx: ToolContext, rawArgs: unknown): unknown;
@@ -22,11 +24,13 @@ export interface Tool {
  */
 export function defineTool<S extends z.ZodType>(definition: {
   name: string;
+  description: string;
   schema: S;
   handler: (ctx: ToolContext, args: z.output<S>) => unknown;
 }): Tool {
   return {
     name: definition.name,
+    description: definition.description,
     schema: definition.schema,
     execute(ctx, rawArgs) {
       const parsed = definition.schema.safeParse(rawArgs);

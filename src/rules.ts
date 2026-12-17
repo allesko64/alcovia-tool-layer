@@ -18,6 +18,8 @@ export const MAX_RESCHEDULES_PER_MONTH = 3; // F017
 /** F016: no sessions from 30 December to 3 January (inclusive), as month-day in IST. */
 const WINTER_BREAK_FROM = "12-30";
 const WINTER_BREAK_TO = "01-03";
+/** The same break, in words, for tool descriptions and messages. Keep in step with the two constants above. */
+export const WINTER_BREAK_LABEL = "30 December to 3 January";
 
 function refuse(message: string): never {
   throw new ToolError("invalid_request", message);
@@ -96,7 +98,7 @@ export function planReschedule(store: Store, caller: Caller, sessionId: string, 
   const newEndMs = newStartMs + session.duration_min * 60_000;
   // The whole slot must be clear of the break: its first minute and its last minute.
   if (isInWinterBreak(newStartMs) || isInWinterBreak(newEndMs - 1)) {
-    refuse("There are no sessions from 30 December to 3 January (winter break). Choose a date outside it.");
+    refuse(`There are no sessions from ${WINTER_BREAK_LABEL} (winter break). Choose a date outside it.`);
   }
 
   const clash = store.data.sessions.find(
