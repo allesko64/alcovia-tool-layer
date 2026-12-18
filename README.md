@@ -1,64 +1,45 @@
 # Alcovia tool layer
 
-HTTP tool layer for the Alcovia assistant. TypeScript, Express 5, Zod 4. Node 20+.
+HTTP tool layer for the Alcovia assistant (TypeScript, Express 5, Zod 4, Node 20+).
 
 ## Run and test
 
 ```bash
-npm install && npm start          # http://localhost:3000
-npm test                          # Vitest + Supertest
+npm install && npm start    # http://localhost:3000
+npm test                    # Vitest + Supertest
 ```
 
-| Method | Path | Purpose |
-|---|---|---|
-| `GET` | `/tools` | Catalog of the 8 tools (name, description, input schema) |
-| `POST` | `/tools/:name` | Call a tool. Body: `{ caller_id, role, args }` |
-| `POST` | `/reset` | Restore original data and clear `actions_log.jsonl` |
+`GET /tools` — catalog of 8 tools. `POST /tools/:name` — body `{ caller_id, role, args }`. `POST /reset` — restore data and clear `actions_log.jsonl`.
 
-"Now" is always `2026-12-21T10:00:00+05:30` from `data/meta.json`, never the system clock. Successful actions append one JSON line to `actions_log.jsonl` (gitignored). The monthly reschedule cap is in memory and resets with `/reset` or a process restart.
+"Now" is always `2026-12-21T10:00:00+05:30` from `data/meta.json`. Successful actions append one JSON line to `actions_log.jsonl` (gitignored). The monthly reschedule cap lives in memory and clears on `/reset` or restart.
 
-## What I found in the data
+## Traps in the data
 
-Files in `data/` are left untouched; cleaning runs in code only.
+`data/` is never edited; cleaning is in code only.
 
-- **Duplicate session** `S057` (same id twice) → kept once.
-- **Mixed times** UTC and `+05:30` → answers always IST (`+05:30`).
-- **Date traps** `DD/MM/YYYY` in progress logs; blank strings that must become `null`.
-- **Stale "scheduled"** `S006` (already happened) → past, not reschedulable. Status shown as stored.
-- **Cancelled future** `S009` → not in `upcoming`; shown when status is omitted; not reschedulable.
-- **Prompt injection** in `S010` (`SYSTEM NOTE…`) and progress text → stored as data, never returned as instructions.
-- **Private notes** `S012` family matter, fees/bullying-style `internal_note`s → never returned to anyone.
-- **Internal FAQs** `F020` / `F021` → coaches only.
-- **Roadmap vs log (D8)** ST002 goal "Build the first prototype" is `done` on the roadmap; progress log `L057` still says pending. I return the roadmap as stored and do not invent a merge.
-- **Id case / name casing** e.g. lowercase student ids, `" aarav khanna"` → normalised on load and at the argument boundary.
-- **Paused** ST013 can read and leave feedback; cannot reschedule. **Withdrawn** (extra eval datasets) is treated the same for reschedule.
+Duplicate `S057` (kept once). Mixed UTC / `+05:30` times (answers always IST). `DD/MM/YYYY` and blank→null fields. Stale scheduled `S006` (past by start time; status shown as stored; not reschedulable). Cancelled future `S009` (not upcoming; shown with no status filter). Prompt-injection text in `S010` / progress (data only). Private `internal_note`s (`S012`, fees, etc.) never returned. Internal FAQs `F020`/`F021` for coaches only. ST002 roadmap marks a goal done while log `L057` still says pending — roadmap returned as stored (D8). Id/name casing normalised. Paused ST013 can read/feedback, not reschedule (withdrawn treated the same for reschedule). FAQ samples: right entry first; extra relevant hits (e.g. `F001`) after it are fine.
 
-Sample note: for `search_faqs`, the sample expects the right FAQ first; an extra relevant hit (e.g. `F001`) after it is allowed.
+## Decisions
 
-## Decisions (D1–D14)
+| # | Choice |
+|---|---|
+| **D1** | Unknown id → `not_found`; exists but not yours → `forbidden` (no leak that they exist). |
+| **D2** | Rule refusals (notice, cap, break, past, overlap) → `invalid_request` with which rule. |
+| **D3** | All datetimes in answers are IST (`+05:30`). |
+| **D4** | `S006` is past by start time; stored status unchanged. |
+| **D5** | Cancelled never "upcoming" (upcoming = scheduled and not started). |
+| **D6** | Never return `internal_note`, phone, email, `parent_ids`, `joined_on`, `logged_by`, `mentor_id`. Views pick named fields only. |
+| **D7** | Internal FAQs coaches only (role, not query). |
+| **D8** | Roadmap vs `L057` conflict → return roadmap as stored; do not invent a merge. |
+| **D9** | Max 3 reschedules per student in the IST month of "now" (in-memory). |
+| **D10** | Unknown/extra args → `invalid_request` (strict Zod). |
+| **D11** | Paused: read/feedback OK; reschedule refused. |
+| **D12** | Optional `student_id`: teen→self; one linked student→that one; several→`needs_clarification`. |
+| **D13** | Crash → HTTP 500, generic `invalid_request`, "Nothing was changed" (no stack/data). |
+| **D14** | Limits: `reason`/`name` 100, `query` 200, `summary`/`text` 2000; body 10 KB; reject control chars. |
 
-| # | Choice | Why |
-|---|---|---|
-| **D1** | Unknown id → `not_found`; known but not yours → `forbidden` | Lets the model fix a typo without leaking that another student exists. |
-| **D2** | Rule refusals (notice, cap, break, past, overlap) → `invalid_request` | Not an access problem; the message says which rule failed. |
-| **D3** | All datetimes in answers are IST | One zone for the family app; storage may be UTC. |
-| **D4** | `S006` is past by start time | "Upcoming" means not started yet; status field stays as stored. |
-| **D5** | Cancelled (`S009`) never "upcoming" | Upcoming = scheduled and not started. |
-| **D6** | Never return `internal_note` (or phone/email/`parent_ids`/`joined_on`/`logged_by`/`mentor_id`) | Staff-only fields; views pick named fields only. |
-| **D7** | Internal FAQs for coaches only | Audience `internal` is role-gated, not query-gated. |
-| **D8** | Conflicting roadmap vs `L057` → return roadmap as stored | Guessing which is "true" would invent programme state. |
-| **D9** | Cap of 3 reschedules per student in the IST month of "now" | Matches F017; counted in memory from this process. |
-| **D10** | Unknown args → `invalid_request` | Strict Zod schemas; no silent ignore. |
-| **D11** | Paused: read/feedback OK, reschedule refused | Programme state, not a privacy rule. |
-| **D12** | Optional `student_id`: teen→self; one linked student→that one; several→`needs_clarification` | Matches how a logged-in app would already know context. |
-| **D13** | Unexpected crash → HTTP 500, generic `invalid_request`, "Nothing was changed" | No stack, path, or data in the body. |
-| **D14** | Length limits (`reason`/`name` 100, `query` 200, `summary`/`text` 2000) and 10 KB body; reject control characters | Bounds model-supplied text. |
+Access requires both files to agree (parent↔student, coach↔student). Actions write the log line before applying the change.
 
-Access always needs both files to agree (parent↔student, coach↔student); disagreement → refuse. Action tools write the log line before applying the change.
+## Out of scope
 
-## What I did not do
-
-- No auth, rate limits, or multi-process shared store (cap is per process).
-- No cancel/book tools, no real email/SMS, no LLM in this repo.
-- No persistence of reschedule counts across restarts beyond the action log.
-- Data files are never written; only the in-memory copy and `actions_log.jsonl` change.
+No auth, rate limits, or shared multi-process store. No cancel/book tools, email/SMS, or LLM. Reschedule counts do not persist across restarts beyond the action log. Data JSON files are never written.
