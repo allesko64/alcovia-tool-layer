@@ -71,8 +71,12 @@ export function planReschedule(store: Store, caller: Caller, sessionId: string, 
 
   const student = requireStudentAccess(store, caller, session.student_id);
 
-  if (student.status === "paused") {
-    refuse("This student's programme is paused, so sessions cannot be rescheduled. They can ask their coach.");
+  if (student.status === "paused" || student.status === "withdrawn") {
+    refuse(
+      student.status === "paused"
+        ? "This student's programme is paused, so sessions cannot be rescheduled. They can ask their coach."
+        : "This student's programme is withdrawn, so sessions cannot be rescheduled.",
+    );
   }
 
   const oldStartMs = startMs(session);

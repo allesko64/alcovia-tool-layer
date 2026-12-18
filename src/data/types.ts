@@ -1,6 +1,6 @@
 /** Shapes of the cleaned, in-memory dataset. These are internal: tools must never return them whole. */
 
-export type StudentStatus = "active" | "paused";
+export type StudentStatus = "active" | "paused" | "withdrawn";
 export type SessionStatus = "scheduled" | "completed" | "cancelled";
 export type MilestoneStatus = "done" | "in_progress" | "not_started";
 

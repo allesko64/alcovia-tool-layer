@@ -60,7 +60,7 @@ const studentSchema = z.object({
   grade: z.number().int(),
   coach_id: id,
   parent_ids: idList,
-  status: z.enum(["active", "paused"]),
+  status: z.enum(["active", "paused", "withdrawn"]),
   joined_on: isoDate,
   phone: z.string(),
 });
@@ -115,9 +115,14 @@ const sessionSchema = z.object({
 const progressLogSchema = z.object({
   log_id: id,
   student_id: id,
-  date: isoDate,
+  // A missing or blank date cannot be cleaned into a real day, so the row is dropped below.
+  date: z.union([isoDate, z.null()]),
   text: z.string(),
-  logged_by: id,
+  // Staff-only field; never returned. Missing, null or blank is fine.
+  logged_by: z
+    .union([z.string(), z.null()])
+    .optional()
+    .transform((value) => (value && value.trim() !== "" ? normalizeId(value) : "")),
 });
 
 const faqSchema = z.object({
@@ -160,7 +165,12 @@ export function cleanDataset(raw: RawFiles): Dataset {
     coaches: parse(coachSchema, raw.coaches),
     roadmaps: parse(roadmapSchema, raw.roadmaps),
     sessions: dedupeBy(parse(sessionSchema, raw.sessions), (s) => s.session_id),
-    progressLogs: dedupeBy(parse(progressLogSchema, raw.progressLogs), (l) => l.log_id),
+    progressLogs: dedupeBy(
+      parse(progressLogSchema, raw.progressLogs).filter(
+        (log): log is typeof log & { date: string } => log.date !== null,
+      ),
+      (l) => l.log_id,
+    ),
     faqs: parse(faqSchema, raw.faqs),
   };
 }

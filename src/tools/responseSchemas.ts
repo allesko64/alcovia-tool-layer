@@ -13,7 +13,7 @@ const studentView = z.strictObject({
   name: z.string(),
   grade: z.number().int(),
   coach_id: z.string(),
-  status: z.enum(["active", "paused"]),
+  status: z.enum(["active", "paused", "withdrawn"]),
 });
 
 const milestoneView = z.strictObject({
